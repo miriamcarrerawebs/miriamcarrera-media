@@ -1,0 +1,17 @@
+name: stock
+on:
+  push:
+    branches: [stock-dl]
+    paths: [stock/list.txt]
+permissions:
+  contents: write
+jobs:
+  dl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd stock
+          while read n u; do curl -fsSL -A "Mozilla/5.0" -o "$n.mp4" "$u"; ls -la "$n.mp4"; done < list.txt
+          git config user.name "stock-bot"; git config user.email "actions@github.com"
+          git add *.mp4 && git commit -m "Clips de Pexels" && git push
