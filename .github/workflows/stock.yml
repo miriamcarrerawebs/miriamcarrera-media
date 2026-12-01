@@ -2,7 +2,7 @@ name: stock
 on:
   push:
     branches: [stock-dl]
-    paths: [stock/list.txt]
+    paths: [stock/ids.txt]
 permissions:
   contents: write
 jobs:
@@ -11,7 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          cd stock
-          while read n u; do curl -fsSL -A "Mozilla/5.0" -o "$n.mp4" "$u"; ls -la "$n.mp4"; done < list.txt
+          cd stock; : > missing.txt
+          for id in $(cat ids.txt); do got=0
+            for s in hd_1080_1920 hd_1080_2048 hd_1080_2040 uhd_1440_2560 uhd_1440_2732 hd_720_1280 hd_720_1366; do
+              for f in 24 25 30 50 60 29.97 23.98; do
+                u="https://videos.pexels.com/video-files/$id/$id-${s}_${f}fps.mp4"
+                if curl -fsSL -A "Mozilla/5.0" -o "$id.mp4" "$u" 2>/dev/null; then echo "$id $u" >> found.txt; got=1; break 2; fi
+              done; done
+            [ $got = 1 ] || echo $id >> missing.txt
+          done
+          cat found.txt missing.txt
           git config user.name "stock-bot"; git config user.email "actions@github.com"
-          git add *.mp4 && git commit -m "Clips de Pexels" && git push
+          git add -A . && git commit -m "Clips de Pexels 2" && git push
