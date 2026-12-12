@@ -1,0 +1,23 @@
+name: search
+on:
+  push:
+    branches: [stock-dl]
+    paths: [stock/search.txt]
+permissions:
+  contents: write
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd stock; : > results.txt
+          while IFS= read -r q; do [ -z "$q" ] && continue
+            qq=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$q")
+            echo "## $q" >> results.txt
+            curl -sL -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36" -H "Accept-Language: en-US" "https://www.pexels.com/search/videos/$qq/?orientation=portrait" -o page.html -w "%{http_code}\n" >> results.txt
+            grep -oE '/video/[a-z0-9-]+-[0-9]+/' page.html | sort -u | head -30 >> results.txt || true
+          done < search.txt
+          rm -f page.html; cat results.txt
+          git config user.name "stock-bot"; git config user.email "actions@github.com"
+          git add -A . && git commit -m "Búsqueda Pexels" && git push
